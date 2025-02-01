@@ -1,0 +1,6 @@
+<page-info-character
+  title="Characters by gender"
+  [total]="total()"
+/>
+<type-tabs [types]="typeValues" [currentType]="selectedTypeValue" (typeChange)="onSelectTab($event)" />
+<grid-characters [characters]="characters" />
