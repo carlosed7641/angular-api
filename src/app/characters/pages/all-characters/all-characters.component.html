@@ -3,3 +3,8 @@
   [total]="total()"
 />
 <grid-characters [characters]="characters"></grid-characters>
+<pagination
+  [pageNumber]="pageNumber"
+  [totalPages]="totalPages()"
+  (pageChange)="goToPage($event)"
+/>

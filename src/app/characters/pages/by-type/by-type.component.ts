@@ -6,10 +6,11 @@ import { PageInfoCharacterComponent } from '../../components/page-info-character
 import { GridCharactersComponent } from '../../components/grid-characters/grid-characters.component';
 import { TypeTabsComponent } from '../../components/type-tabs/type-tabs.component';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 @Component({
-  imports: [CommonModule, PageInfoCharacterComponent, GridCharactersComponent, TypeTabsComponent],
+  imports: [CommonModule, PageInfoCharacterComponent, GridCharactersComponent, TypeTabsComponent, PaginationComponent],
   templateUrl: './by-type.component.html'
 })
 export class ByTypePage implements OnInit {
@@ -17,54 +18,93 @@ export class ByTypePage implements OnInit {
   // Dependecies
   private apiService = inject(ApiService)
   private activedRoute = inject(ActivatedRoute)
-  private route = inject(Router)
+  private router = inject(Router)
   // Attributes
   public characters: Character[] = []
   public pageNumber = 1
-  public pages = signal<number>(1)
-  public total = signal<number>(1)
-  public type: ValidTypes = ValidTypes.gender
+  public total = signal<number>(0)
+  public totalPages = signal<number>(1)
+  public type!: ValidTypes
   public selectedTypeValue!: Gender | Status
   public typeValues!: Gender[] | Status[]
+  public title = ``
 
   ngOnInit() {
 
-    this.activedRoute.url.pipe(map(r => r[0])).
-      subscribe(
-        ({ path }) => {
+    this.activedRoute.queryParams.subscribe(({ status, gender, page }) => {
 
-          const formatedPath = path.split('-')[1].toLocaleLowerCase()
-          const validTypes = Object.values(ValidTypes) as string[]
+      this.activedRoute.url.pipe(map(r => r[0])).
+        subscribe(
+          ({ path }) => {
 
-          if (validTypes.includes(formatedPath)) {
+            const formatedPath = path.split('-')[1].toLocaleLowerCase()
+            const validTypes = Object.values(ValidTypes) as string[]
 
-            this.type = formatedPath as ValidTypes // status || alive
+            if (validTypes.includes(formatedPath)) {
 
-            const enumMap: Record<ValidTypes, typeof Gender | typeof Status> = {
-              [ValidTypes.gender]: Gender,
-              [ValidTypes.status]: Status
-            } // { gender: { male: 'male', female: 'female'}, {...}}
+              if (!this.type && !this.typeValues && !this.selectedTypeValue) {
 
-            const selectedEnum = enumMap[this.type] // { male: 'male', female: 'female'}
-            this.typeValues = Object.values(selectedEnum) // ['male'. 'female']
-            this.selectedTypeValue = localStorage.getItem(`${this.type}`) as Gender | Status ?? this.typeValues[0]
+                this.type = formatedPath as ValidTypes // status || alive
+                this.title = `Characters by ${this.type}`
 
-            this.getCharactersByType()
-            return
+                const enumMap: Record<ValidTypes, typeof Gender | typeof Status> = {
+                  [ValidTypes.gender]: Gender,
+                  [ValidTypes.status]: Status
+                } // { gender: { male: 'male', female: 'female'}, {...}}
 
+                const selectedEnum = enumMap[this.type] // { male: 'male', female: 'female'}
+                this.typeValues = Object.values(selectedEnum) // ['male'. 'female']
+
+                this.selectedTypeValue = localStorage.getItem(`${this.type}`) as Gender | Status ?? this.typeValues[0]
+              }
+
+              if (status && this.type === ValidTypes.status) {
+                this.selectedTypeValue = status
+                this.pageNumber = Number(page) || 1
+              }
+
+              if (gender && this.type === ValidTypes.gender) {
+                this.selectedTypeValue = gender
+                this.pageNumber = Number(page) || 1
+              }
+
+              this.getCharactersByType()
+              return
+            }
+
+            this.router.navigate(['/'])
           }
-
-          this.route.navigate(['/'])
-        }
-      )
+        )
+    });
   }
 
   getCharactersByType() {
+
+    const redirect = () => {
+      const route = this.router.url.split('?')[0]
+      this.router.navigate([route], {
+        replaceUrl: true, queryParams: {
+          [this.type]: this.selectedTypeValue
+        }
+      })
+    }
+
+    if (this.pageNumber < 1) {
+      redirect()
+      return
+    }
+
     this.apiService.getCharactersByType(this.type, this.selectedTypeValue, this.pageNumber)
+      .pipe(
+        catchError(() => {
+          redirect()
+          return of()
+        })
+      )
       .subscribe(({ results, info }) => {
         this.characters = results
         this.total.set(info.count)
-        this.pages.set(info.pages)
+        this.totalPages.set(info.pages)
       })
   }
 
@@ -73,6 +113,19 @@ export class ByTypePage implements OnInit {
     this.selectedTypeValue = value as Gender | Status
     this.pageNumber = 1
     localStorage.setItem(`${this.type}`, this.selectedTypeValue)
-    this.getCharactersByType()
+    const route = this.router.url.split('?')[0]
+    this.router.navigate([route], { queryParams: { [this.type]: this.selectedTypeValue } })
+  }
+
+  goToPage(page: number) {
+    if (page === this.pageNumber || page < 1) return
+    const route = this.router.url.split('?')[0]
+    this.router.navigate([route], {
+      queryParams: {
+        [this.type]: this.selectedTypeValue,
+        page
+      }
+    }
+    )
   }
 }
