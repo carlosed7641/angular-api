@@ -1,0 +1,18 @@
+@if (character) {
+  <div class="flex justify-center gap-3">
+    <img [src]="character.image" [alt]="character.name">
+    <div class="flex flex-col gap-2">
+      <p class="text-xl"><span class="font-bold">Name:</span> {{character.name}}</p>
+      <p class="text-xl"><span class="font-bold">Status:</span><span [characterStatus]="character.status"> {{character.status}}</span></p>
+      <p class="text-xl"><span class="font-bold">Species:</span> {{character.species}}</p>
+      <p class="text-xl"><span class="font-bold">Gender:</span> {{character.gender}}</p>
+      <p class="text-xl"><span class="font-bold">Origin:</span> {{character.origin.name}}</p>
+      <p class="text-xl"><span class="font-bold">Location:</span> {{character.location.name}}</p>
+      <p class="text-xl"><span class="font-bold">Created:</span> {{character.created | date}}</p>
+    </div>
+  </div>
+} @else {
+  <div class="h-full flex justify-center items-center">
+    Cargando...
+  </div>
+}

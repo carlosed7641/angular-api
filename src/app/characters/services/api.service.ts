@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { catchError, map, Observable, of } from 'rxjs';
-import { CharacterResponse, Gender, Status, ValidTypes } from '../interfaces/character.interface';
+import { Character, CharacterResponse, Gender, Status, ValidTypes } from '../interfaces/character.interface';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -27,6 +27,10 @@ export class ApiService {
         page: page ? page : 1
       }
     })
+  }
+
+  getCharacterById(id: string) {
+    return this.http.get<Character>(`${this._baseUrl}/character/${id}`)
   }
 
 }
